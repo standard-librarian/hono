@@ -637,10 +637,17 @@ export class Context<
       if (responseHeaders) {
         for (const k in headers) {
           const v = headers[k as keyof HeaderRecord]
+          const isSetCookie = k.length === 10 && k.toLowerCase() === 'set-cookie'
           if (typeof v === 'string') {
-            responseHeaders.set(k, v)
+            if (isSetCookie) {
+              responseHeaders.append(k, v)
+            } else {
+              responseHeaders.set(k, v)
+            }
           } else {
-            responseHeaders.delete(k)
+            if (!isSetCookie) {
+              responseHeaders.delete(k)
+            }
             for (const v2 of v) {
               responseHeaders.append(k, v2)
             }

@@ -533,6 +533,57 @@ describe('Context header', () => {
     })
     expect(res.headers.get('X-Custom')).toBe('second')
   })
+
+  it('Should preserve Set-Cookie headers from setCookie() when passing Set-Cookie in headers record', async () => {
+    setCookie(c, 'session', 'abc')
+    const res = c.json({ ok: true }, 200, { 'Set-Cookie': 'theme=dark' })
+    expect(res.headers.getSetCookie()).toEqual(['session=abc; Path=/', 'theme=dark'])
+  })
+
+  it('Should preserve Set-Cookie headers across c.text(), c.body(), c.html(), and c.newResponse() with headers record', async () => {
+    const c1 = new Context(req)
+    setCookie(c1, 'session', 'abc')
+    expect(c1.text('ok', 200, { 'set-cookie': 'theme=dark' }).headers.getSetCookie()).toEqual([
+      'session=abc; Path=/',
+      'theme=dark',
+    ])
+
+    const c2 = new Context(req)
+    setCookie(c2, 'session', 'abc')
+    expect(c2.body('ok', 200, { 'Set-Cookie': 'theme=dark' }).headers.getSetCookie()).toEqual([
+      'session=abc; Path=/',
+      'theme=dark',
+    ])
+
+    const c3 = new Context(req)
+    setCookie(c3, 'session', 'abc')
+    const htmlRes = await c3.html('<p>ok</p>', 200, { 'Set-Cookie': 'theme=dark' })
+    expect(htmlRes.headers.getSetCookie()).toEqual(['session=abc; Path=/', 'theme=dark'])
+
+    const c4 = new Context(req)
+    setCookie(c4, 'session', 'abc')
+    expect(
+      c4.newResponse('ok', 200, { 'Set-Cookie': 'theme=dark' }).headers.getSetCookie()
+    ).toEqual(['session=abc; Path=/', 'theme=dark'])
+  })
+
+  it('Should preserve Set-Cookie headers when passing Set-Cookie array in headers record', () => {
+    setCookie(c, 'session', 'abc')
+    const res = c.json({ ok: true }, 200, { 'Set-Cookie': ['a=1', 'b=2'] })
+    expect(res.headers.getSetCookie()).toEqual(['session=abc; Path=/', 'a=1', 'b=2'])
+  })
+
+  it('Should preserve Set-Cookie headers when passing empty Set-Cookie array in headers record', () => {
+    setCookie(c, 'session', 'abc')
+    const res = c.json({ ok: true }, 200, { 'Set-Cookie': [] })
+    expect(res.headers.getSetCookie()).toEqual(['session=abc; Path=/'])
+  })
+
+  it('Should preserve Set-Cookie headers set on c.res when passing Set-Cookie in headers record', () => {
+    c.res.headers.append('Set-Cookie', 'session=abc; Path=/')
+    const res = c.json({ ok: true }, 200, { 'Set-Cookie': 'theme=dark' })
+    expect(res.headers.getSetCookie()).toEqual(['session=abc; Path=/', 'theme=dark'])
+  })
 })
 
 describe('Pass a ResponseInit to respond methods', () => {
